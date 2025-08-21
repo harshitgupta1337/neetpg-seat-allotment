@@ -27,16 +27,15 @@
 
   <script>
     let data = [];
-
-    // Load JSON data
+  
     async function loadData() {
       const res = await fetch("data.json");
       data = await res.json();
-
+  
       // Populate unique courses in dropdown
       const courses = [...new Set(data.map(d => d.final_course))];
       const courseSelect = document.getElementById("course");
-
+  
       courses.forEach(c => {
         const opt = document.createElement("option");
         opt.value = c;
@@ -44,35 +43,50 @@
         courseSelect.appendChild(opt);
       });
     }
-
-    // Search function
+  
     function search() {
       const rankInput = document.getElementById("rank").value;
       const selectedCourse = document.getElementById("course").value;
       const rank = parseInt(rankInput, 10);
-
-      const filtered = data.filter(d =>
-        d.rank <= rank && d.final_course === selectedCourse
+  
+      // Step 1: filter
+      let filtered = data.filter(d =>
+        d.rank >= rank-1000 && d.final_course === selectedCourse
       );
-
-      // Display results
+  
+      // Step 2: sort by rank ascending
+      filtered.sort((a, b) => a.rank - b.rank);
+  
+      // Step 3: deduplicate institutes (keep first occurrence)
+      const seen = new Set();
+      filtered = filtered.filter(d => {
+        if (seen.has(d.final_institute)) {
+          return false; // skip duplicates
+        }
+        seen.add(d.final_institute);
+        return true;
+      });
+  
+      // Step 4: display
       const resultList = document.getElementById("resultList");
       resultList.innerHTML = "";
-
+  
       if (filtered.length === 0) {
         resultList.innerHTML = "<li>No matching entries found</li>";
         return;
       }
-
+  
       filtered.forEach(d => {
         const li = document.createElement("li");
-        li.textContent = `Rank ${d.rank} → ${d.final_institute}`;
+        li.textContent = `${d.final_institute} (first admission at rank ${d.rank})`;
         resultList.appendChild(li);
       });
     }
-
+  
     loadData();
   </script>
+
+
 </body>
 </html>
 
