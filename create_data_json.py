@@ -5,6 +5,7 @@ import pandas as pd
 RANK = 0
 QUOTA = 1
 CATEGORY = 13
+# (Institute, Course)
 ROUND_1 = (2,3)
 ROUND_2 = (6,7)
 ROUND_3 = (10,11)
@@ -16,6 +17,21 @@ def filter_df(df):
     df = df[df[QUOTA].isin(TARGET_QUOTAS)]
     df = df[df[CATEGORY].isin(TARGET_CATEGORIES)]
     return df
+
+def get_latest_round_val(row, inst_course):
+    rounds = [ROUND_3, ROUND_2, ROUND_1]
+    for r in rounds:
+        idx = r[inst_course]
+        if row[idx] != "-":
+            return row[idx]
+
+    assert False
+
+def get_final_institute(row):
+    return get_latest_round_val(row, 0)
+
+def get_final_course(row):
+    return get_latest_round_val(row, 1)
 
 def create_data_json(data_dir):
     #csvs_path = f"{data_dir}/table_2.csv"
@@ -30,8 +46,15 @@ def create_data_json(data_dir):
     df = pd.concat(filtered_dfs, ignore_index=True)
 
     sorted_df = df.sort_values(by=RANK)
-    print(sorted_df)
-    
+
+    sorted_df["final_institute"] = df.apply(get_final_institute, axis=1)
+    sorted_df["final_course"] = df.apply(get_final_course, axis=1)
+    sorted_df.rename(columns={RANK: "rank"}, inplace=True)
+
+    sorted_df = sorted_df[["rank", "final_institute", "final_course"]]
+    # Save to JSON
+    sorted_df.to_json("data.json", orient="records")
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--data-dir")

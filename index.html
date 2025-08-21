@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Allotment Query</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    .panel { margin-top: 20px; padding: 10px; border: 1px solid #ccc; border-radius: 8px; }
+    label, select, input, button { margin: 8px 0; display: block; }
+  </style>
+</head>
+<body>
+  <h2>Seat Allotment Query</h2>
+
+  <label for="rank">Enter Your Rank:</label>
+  <input type="number" id="rank" placeholder="Enter rank" />
+
+  <label for="course">Select Allotted Course:</label>
+  <select id="course"></select>
+
+  <button onclick="search()">Search</button>
+
+  <div class="panel" id="results">
+    <h3>Results</h3>
+    <ul id="resultList"></ul>
+  </div>
+
+  <script>
+    let data = [];
+
+    // Load JSON data
+    async function loadData() {
+      const res = await fetch("data.json");
+      data = await res.json();
+
+      // Populate unique courses in dropdown
+      const courses = [...new Set(data.map(d => d.final_course))];
+      const courseSelect = document.getElementById("course");
+
+      courses.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c;
+        opt.textContent = c;
+        courseSelect.appendChild(opt);
+      });
+    }
+
+    // Search function
+    function search() {
+      const rankInput = document.getElementById("rank").value;
+      const selectedCourse = document.getElementById("course").value;
+      const rank = parseInt(rankInput, 10);
+
+      const filtered = data.filter(d =>
+        d.rank <= rank && d.final_course === selectedCourse
+      );
+
+      // Display results
+      const resultList = document.getElementById("resultList");
+      resultList.innerHTML = "";
+
+      if (filtered.length === 0) {
+        resultList.innerHTML = "<li>No matching entries found</li>";
+        return;
+      }
+
+      filtered.forEach(d => {
+        const li = document.createElement("li");
+        li.textContent = `Rank ${d.rank} → ${d.final_institute}`;
+        resultList.appendChild(li);
+      });
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
+
