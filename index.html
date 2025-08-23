@@ -7,6 +7,10 @@
     body { font-family: Arial, sans-serif; padding: 20px; }
     .panel { margin-top: 20px; padding: 10px; border: 1px solid #ccc; border-radius: 8px; }
     label, select, input, button { margin: 8px 0; display: block; }
+    .checkbox-group label {
+        display: inline-block; /* not block */
+        margin-right: 15px;   /* spacing between pairs */
+    }
   </style>
 </head>
 <body>
@@ -17,6 +21,9 @@
 
   <label for="course">Select Allotted Course:</label>
   <select id="course"></select>
+
+  <label>Select Allotted Categories:</label>
+  <div id="categoryCheckboxes" class="checkbox-group"></div>
 
   <button onclick="search()">Search</button>
 
@@ -43,6 +50,35 @@
         opt.textContent = c;
         courseSelect.appendChild(opt);
       });
+
+      // Populate categories as checkboxes
+      const categories = [
+        { label: '-', checked: true},
+        { label: 'Open', checked: true},
+
+        { label: 'OBC', checked: false},
+
+        { label: 'SC', checked: false},
+        { label: 'EWS', checked: false},
+        { label: 'ST', checked: false},
+        { label: 'OBC PwD', checked: false},
+        { label: 'Open PwD', checked: false},
+        { label: 'SC PwD', checked: false},
+        { label: 'EWS PwD', checked: false},
+        { label: 'ST PwD', checked: false},
+      ]
+
+      const categoryDiv = document.getElementById("categoryCheckboxes");
+      categories.forEach(cat => {
+        const label = document.createElement("label");
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.value = cat.label;
+        checkbox.checked = cat.checked;
+        label.appendChild(checkbox);
+        label.appendChild(document.createTextNode(" " + cat.label));
+        categoryDiv.appendChild(label);
+      });
     }
   
     function search() {
@@ -50,9 +86,14 @@
       const selectedCourse = document.getElementById("course").value;
       const rank = parseInt(rankInput, 10);
   
+      // Get checked categories
+      const checkedCategories = Array.from(document.querySelectorAll('#categoryCheckboxes input:checked'))
+          .map(cb => cb.value);
+
       // Step 1: filter
       let filtered = data.filter(d =>
-        d.rank >= rank-1000 && d.final_course === selectedCourse
+        d.rank >= rank-1000 && d.final_course === selectedCourse &&
+        checkedCategories.includes(d.allotted_category)
       );
   
       // Step 2: sort by rank ascending
